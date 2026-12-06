@@ -132,7 +132,7 @@ position = Vector2(0, -9)
 shape = SubResource("RectangleShape2D_ylp3x")
 
 [node name="EdgeDetector" type="RayCast2D" parent="." unique_id=1176762002]
-position = Vector2(8, 0)
-target_position = Vector2(0, 6)
+position = Vector2(8, -6)
+target_position = Vector2(0, 14)
 script = ExtResource("7_ylp3x")
 metadata/_custom_type_script = "uid://yui7tplor3lu"
