@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://c6imdbfv144qn" path="res://00_global/visual_effects/hit_particle_settiings/hit_magic_blue.tres" id="5_ani42"]
 [ext_resource type="AudioStream" uid="uid://bqrfd07soj8gj" path="res://enemies/slime/slime_hit.wav" id="6_ylp3x"]
 [ext_resource type="Script" uid="uid://yui7tplor3lu" path="res://enemies/scripts/edge_detector.gd" id="7_ylp3x"]
+[ext_resource type="Script" uid="uid://83fb7dlnkh70" path="res://general/scripts/enemy_detector.gd" id="8_ged6s"]
 
 [sub_resource type="Animation" id="Animation_ani42"]
 length = 0.001
@@ -105,21 +106,25 @@ vframes = 3
 libraries/ = SubResource("AnimationLibrary_jcqyg")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1048618899]
+visible = false
 position = Vector2(0, -9)
 rotation = 1.5707964
 shape = SubResource("CapsuleShape2D_ani42")
 
 [node name="HazardArea" type="Area2D" parent="." unique_id=652317733]
+visible = false
 collision_layer = 0
 collision_mask = 16
 script = ExtResource("3_33glf")
 metadata/_custom_type_script = "uid://bames133o3ktl"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HazardArea" unique_id=1207289579]
+visible = false
 position = Vector2(0, -9)
 shape = SubResource("RectangleShape2D_ylp3x")
 
 [node name="DamageArea" type="Area2D" parent="." unique_id=1611916975]
+visible = false
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("4_c82c1")
@@ -136,3 +141,13 @@ position = Vector2(8, -6)
 target_position = Vector2(0, 14)
 script = ExtResource("7_ylp3x")
 metadata/_custom_type_script = "uid://yui7tplor3lu"
+
+[node name="EnemyDetector" type="Area2D" parent="." unique_id=1570182017]
+position = Vector2(0, -7)
+collision_layer = 0
+collision_mask = 16
+script = ExtResource("8_ged6s")
+metadata/_custom_type_script = "uid://83fb7dlnkh70"
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="EnemyDetector" unique_id=1799759113]
+polygon = PackedVector2Array(0, 0, 120, -40, 120, 40)

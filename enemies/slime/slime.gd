@@ -14,21 +14,28 @@ const HIT_FLASH_SHADER := preload("res://materialsAndshaders/hit_flash_pure_whit
 @export var knockback_duration: float = 0.25
 ## 受击白闪保持时长（秒）；仅在受击瞬间变白，随后恢复
 @export var hit_flash_duration: float = 0.08
+## 追击目标时的移动速度（像素/秒）
+@export var chase_speed: float = 60.0
+## 追击时离地多久判定为「掉下平台」并停止追击（秒）
+@export var chase_airborne_limit: float = 0.2
 
 var dir: float = 1.0
 var move_tween: Tween
 var is_stunned: bool = false
 var is_dead: bool = false
+var is_chasing: bool = false
 var knockback_velocity: float = 0.0
 var knockback_tween: Tween
 var _hit_flash_material: ShaderMaterial
 var _hit_flash_tween: Tween
+var _airborne_time: float = 0.0
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var hazard_area: HazardArea = $HazardArea
 @onready var damage_area: DamageArea = $DamageArea
 @onready var edge_detector: EdgeDetector = $EdgeDetector
+@onready var enemy_detector: EnemyDetector = $EnemyDetector
 
 
 func _ready() -> void:
@@ -36,6 +43,8 @@ func _ready() -> void:
 	edge_detector.edge_detected.connect(_on_edge_detected)
 	damage_area.damage_taken.connect(_on_damage_taken)
 	animation_player.animation_finished.connect(_on_animation_finished)
+	enemy_detector.target_confirmed.connect(_on_target_confirmed)
+	enemy_detector.target_forgotten.connect(_on_target_forgotten)
 	_hit_flash_material = ShaderMaterial.new()
 	_hit_flash_material.shader = HIT_FLASH_SHADER
 	if face_left_on_start:
@@ -49,18 +58,49 @@ func _physics_process(delta: float) -> void:
 	if is_on_wall():
 		change_direction(-dir)
 	velocity += get_gravity() * delta
-	# 眩晕时停止巡逻，只由击退速度推动；未眩晕时正常行走
+	# 追击时关掉了平台折返，走下平台会一路掉出关卡；离地过久即放弃追击
+	if is_chasing:
+		_airborne_time = 0.0 if is_on_floor() else _airborne_time + delta
+		if _airborne_time > chase_airborne_limit:
+			_stop_chasing()
 	if is_stunned:
+		# 眩晕/击退优先于追击
 		velocity.x = knockback_velocity
+	elif is_chasing and is_instance_valid(enemy_detector.target):
+		# 实时追踪：每帧读目标当前位置，不是「最后出现位置」快照
+		var to_target := signf(
+			enemy_detector.target.global_position.x - global_position.x
+		)
+		if to_target != 0.0 and to_target != dir:
+			change_direction(to_target)
+		velocity.x = dir * chase_speed
 	else:
 		velocity.x = dir * move_speed
 	move_and_slide()
+
+
+func _stop_chasing() -> void:
+	is_chasing = false
+	_airborne_time = 0.0
+
+
+func _on_target_confirmed(_target: Node2D) -> void:
+	if is_dead:
+		return
+	is_chasing = true
+	_airborne_time = 0.0
+
+
+func _on_target_forgotten() -> void:
+	_stop_chasing()
 
 
 func change_direction(new_dir: float) -> void:
 	dir = new_dir
 	# 射线必须跟着前进方向翻转，否则只会探到身后的一侧
 	edge_detector.position.x = absf(edge_detector.position.x) * dir
+	# 视野锥尖端在锚点，翻转 scale.x 即可镜像，始终扫前进方向
+	enemy_detector.scale.x = dir
 	if dir < 0:
 		sprite_2d.flip_h = true
 	elif dir > 0:
@@ -69,6 +109,9 @@ func change_direction(new_dir: float) -> void:
 
 func _on_edge_detected() -> void:
 	if is_dead:
+		return
+	# 追击时关闭平台折返，允许走下平台（由 chase_airborne_limit 兜底）
+	if is_chasing:
 		return
 	# 只在站在地面上时才折返，避免下落过程中误判
 	if not is_on_floor():
@@ -131,6 +174,7 @@ func die() -> void:
 		return
 	is_dead = true
 	is_stunned = false
+	_stop_chasing()
 	knockback_velocity = 0.0
 	if knockback_tween != null and knockback_tween.is_valid():
 		knockback_tween.kill()
